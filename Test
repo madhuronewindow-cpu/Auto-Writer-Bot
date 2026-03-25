@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AcademiGen v2 — Student Document Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #f5f2eb;
+  --surface: #faf8f3;
+  --card: #ffffff;
+  --border: #e2ddd4;
+  --border2: #cec8bc;
+  --ink: #1a1714;
+  --ink2: #3d3830;
+  --muted: #8c8577;
+  --accent: #2d5a3d;
+  --accent-light: #e8f0eb;
+  --accent2: #8b4513;
+  --accent2-light: #f5ede6;
+  --gold: #c9993a;
+  --gold-light: #fdf6e8;
+  --danger: #c0392b;
+  --danger-light: #fdf0ee;
+  --shadow: 0 1px 3px rgba(26,23,20,0.08), 0 4px 16px rgba(26,23,20,0.06);
+  --shadow-lg: 0 8px 32px rgba(26,23,20,0.12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  background: var(--ink);
+  color: #f5f2eb;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  gap: 0;
+  position: sticky; top: 0; z-index: 200;
+}
+
+.logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 22px; font-weight: 700;
+  letter-spacing: -0.5px;
+  margin-right: 40px;
+  display: flex; align-items: center; gap: 10px;
+}
+
+.logo-dot {
+  width: 8px; height: 8px;
+  background: var(--gold);
+  border-radius: 50%;
+}
+
+.nav-tabs {
+  display: flex; gap: 0; height: 100%;
+}
+
+.nav-tab {
+  height: 100%;
+  padding: 0 20px;
+  display: flex; align-items: center;
+  font-size: 13px; font-weight: 500;
+  color: rgba(245,242,235,0.55);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+  letter-spacing: 0.3px;
+  border: none; background: transparent;
+  font-family: 'Syne', sans-serif;
+}
+
+.nav-tab:hover { color: rgba(245,242,235,0.85); }
+.nav-tab.active { color: #f5f2eb; border-bottom: 2px solid var(--gold); }
+
+.topbar-right {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 12px;
+}
+
+.status-pill {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(245,242,235,0.08);
+  border: 1px solid rgba(245,242,235,0.15);
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  color: rgba(245,242,235,0.6);
+}
+
+.status-dot {
+  width: 6px; height: 6px;
+  background: #4caf82;
+  border-radius: 50%;
+  animation: blink 2s ease infinite;
+}
+
+@keyframes blink {
+  0%,100% { opacity:1; } 50% { opacity:0.4; }
+}
+
+/* ── VIEWS ── */
+.view { display: none; flex: 1; }
+.view.active { display: flex; flex-direction: column; }
+
+/* ═══════════════════════════════════
+   GENERATOR VIEW
+═══════════════════════════════════ */
+.gen-layout {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  flex: 1;
+  min-height: calc(100vh - 56px);
+}
+
+/* ── FORM PANEL ── */
+.form-panel {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 28px 24px;
+  display: flex; flex-direction: column; gap: 24px;
+}
+
+.form-panel::-webkit-scrollbar { width: 3px; }
+.form-panel::-webkit-scrollbar-thumb { background: var(--border2); border-radius:2px; }
+
+.section-label {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--muted); font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 10px; display: block;
+}
+
+.field-group { display: flex; flex-direction: column; gap: 8px; }
+
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.field label {
+  font-size: 11px; color: var(--muted);
+  display: block; margin-bottom: 4px;
+  font-weight: 500;
+}
+
+.field input, .field select, .field textarea {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--ink);
+  padding: 9px 12px;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(45,90,61,0.08);
+}
+
+.field textarea { resize: vertical; min-height: 72px; }
+
+.doc-type-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+}
+
+.dtype-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  color: var(--ink2);
+  font-size: 11px; font-weight: 500;
+  line-height: 1.4;
+  font-family: 'Syne', sans-serif;
+}
+
+.dtype-btn .dicon { font-size: 16px; display: block; margin-bottom: 3px; }
+.dtype-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+.dtype-btn.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); font-weight: 600; }
+
+.generate-btn {
+  width: 100%;
+  background: var(--ink);
+  color: var(--bg);
+  border: none; border-radius: 10px;
+  padding: 14px;
+  font-family: 'Syne', sans-serif;
+  font-size: 14px; font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.3px;
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+
+.generate-btn:hover { background: var(--accent); transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+.generate-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.divider {
+  height: 1px; background: var(--border);
+  margin: 4px 0;
+}
+
+/* ── OUTPUT PANEL ── */
+.output-panel {
+  display: flex; flex-direction: column;
+  background: var(--bg);
+}
+
+.output-toolbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 28px;
+  display: flex; align-items: center; gap: 10px;
+}
+
+.output-title {
+  font-size: 13px; font-weight: 600; color: var(--ink2);
+}
+
+.output-meta {
+  font-size: 11px; color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  margin-left: 8px;
+}
+
+.toolbar-actions {
+  margin-left: auto;
+  display: flex; gap: 8px;
+}
+
+.action-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 14px;
+  border-radius: 7px;
+  font-size: 12px; font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: 'Syne', sans-serif;
+  border: 1px solid transparent;
+}
+
+.action-btn.primary {
+  background: var(--accent); color: white; border-color: var(--accent);
+}
+.action-btn.primary:hover { background: #234a30; }
+
+.action-btn.secondary {
+  background: var(--card); color: var(--ink2); border-color: var(--border);
+}
+.action-btn.secondary:hover { border-color: var(--ink2); }
+
+.action-btn.gold {
+  background: var(--gold-light); color: var(--gold); border-color: #e8c97a;
+}
+.action-btn.gold:hover { background: #faeec8; }
+
+.action-btn.danger {
+  background: var(--danger-light); color: var(--danger); border-color: #f0bdb9;
+}
+
+.output-body {
+  flex: 1; overflow-y: auto;
+  padding: 40px;
+}
+
+.output-body::-webkit-scrollbar { width: 4px; }
+.output-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius:2px; }
+
+/* Empty state */
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100%; gap: 16px; text-align: center;
+  animation: fadeIn 0.5s ease;
+}
+
+@keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+.empty-icon {
+  font-size: 48px; opacity: 0.3;
+}
+
+.empty-state h3 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 26px; color: var(--ink2);
+}
+
+.empty-state p { color: var(--muted); font-size: 14px; max-width: 360px; line-height: 1.6; }
+
+.sample-chips {
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px;
+}
+
+.chip {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px; cursor: pointer;
+  transition: all 0.15s; color: var(--ink2);
+  font-family: 'Syne', sans-serif;
+}
+
+.chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+
+/* Document display */
+.doc-display {
+  max-width: 720px; margin: 0 auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: fadeIn 0.4s ease;
+}
+
+.doc-header {
+  background: var(--ink);
+  color: var(--bg);
+  padding: 28px 36px;
+}
+
+.doc-header-type {
+  font-size: 10px; text-transform: uppercase; letter-spacing: 2px;
+  color: var(--gold); font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 8px;
+}
+
+.doc-header-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px; font-weight: 700;
+  line-height: 1.2;
+}
+
+.doc-header-meta {
+  margin-top: 12px;
+  display: flex; gap: 20px;
+  font-size: 12px; color: rgba(245,242,235,0.55);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.doc-content {
+  padding: 36px;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 17px; line-height: 1.85;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+/* Generating state */
+.generating-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100%; gap: 20px; text-align: center;
+}
+
+.gen-spinner {
+  width: 48px; height: 48px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.gen-status {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px; color: var(--muted);
+}
+
+/* ═══════════════════════════════════
+   HISTORY VIEW
+═══════════════════════════════════ */
+.history-view {
+  padding: 36px 40px;
+  flex: 1;
+}
+
+.page-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+.page-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 32px; font-weight: 700;
+}
+
+.page-subtitle { color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+.search-bar {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 14px;
+  width: 280px;
+}
+
+.search-bar input {
+  border: none; background: transparent; outline: none;
+  font-family: 'Syne', sans-serif; font-size: 13px; color: var(--ink);
+  width: 100%;
+}
+
+.history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.hist-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.2s;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+
+.hist-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--accent);
+}
+
+.hist-card-top {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hist-type-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--accent-light);
+  color: var(--accent);
+  border-radius: 5px;
+  padding: 3px 9px;
+  font-size: 11px; font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.hist-student {
+  font-weight: 700; font-size: 15px; color: var(--ink);
+  margin-bottom: 3px;
+}
+
+.hist-university {
+  font-size: 12px; color: var(--muted);
+}
+
+.hist-preview {
+  font-size: 12px; color: var(--ink2); line-height: 1.6;
+  font-family: 'Cormorant Garamond', serif;
+}
+
+.hist-card-bottom {
+  padding: 12px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.hist-date {
+  font-size: 11px; color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.hist-actions { display: flex; gap: 6px; }
+
+.icon-btn {
+  width: 28px; height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  transition: all 0.15s;
+  color: var(--muted);
+}
+
+.icon-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+.icon-btn.del:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-light); }
+
+.empty-history {
+  grid-column: 1 / -1;
+  text-align: center; padding: 60px;
+  color: var(--muted);
+}
+
+.empty-history .big-icon { font-size: 40px; opacity:0.3; margin-bottom: 12px; }
+
+/* ═══════════════════════════════════
+   ADMIN VIEW
+═══════════════════════════════════ */
+.admin-view {
+  padding: 36px 40px;
+  flex: 1;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow);
+}
+
+.stat-label {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--muted); font-family: 'JetBrains Mono', monospace;
+  margin-bottom: 10px;
+}
+
+.stat-value {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 38px; font-weight: 700;
+  color: var(--ink); line-height: 1;
+}
+
+.stat-change {
+  font-size: 12px; margin-top: 6px; color: var(--accent);
+  font-weight: 600;
+}
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.admin-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+
+.admin-card-title {
+  font-weight: 700; font-size: 15px;
+  margin-bottom: 18px; color: var(--ink);
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* Doc type breakdown */
+.breakdown-row {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 12px;
+}
+
+.breakdown-label {
+  font-size: 13px; color: var(--ink2); width: 130px; flex-shrink: 0;
+}
+
+.breakdown-bar-bg {
+  flex: 1; height: 6px; background: var(--border); border-radius: 3px;
+}
+
+.breakdown-bar {
+  height: 6px; background: var(--accent); border-radius: 3px;
+  transition: width 0.6s ease;
+}
+
+.breakdown-count {
+  font-size: 12px; color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  width: 28px; text-align: right;
+}
+
+/* Recent activity table */
+.activity-table { width: 100%; border-collapse: collapse; }
+.activity-table th {
+  text-align: left; font-size: 11px; text-transform: uppercase;
+  letter-spacing: 1px; color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  border-bottom: 1px solid var(--border);
+  padding: 0 0 10px 0;
+}
+.activity-table td {
+  font-size: 13px; padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--ink2);
+}
+.activity-table tr:last-child td { border-bottom: none; }
+
+/* ── GOOGLE DOCS MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(26,23,20,0.5);
+  backdrop-filter: blur(6px);
+  z-index: 500;
+  align-items: center; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+
+.modal {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 36px;
+  max-width: 520px; width: 90%;
+  box-shadow: var(--shadow-lg);
+  animation: fadeIn 0.3s ease;
+}
+
+.modal-icon { font-size: 36px; margin-bottom: 14px; }
+.modal h3 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 26px; font-weight: 700; margin-bottom: 8px;
+}
+.modal p { color: var(--muted); font-size: 14px; line-height: 1.65; margin-bottom: 20px; }
+
+.modal-link-row {
+  display: flex; gap: 8px; margin-bottom: 20px;
+}
+
+.modal-link-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--ink);
+  padding: 10px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; outline: none;
+}
+
+.modal-note {
+  background: var(--gold-light);
+  border: 1px solid #e8c97a;
+  border-radius: 9px;
+  padding: 14px 16px;
+  font-size: 13px; color: #7a5a20;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.modal-note strong { color: var(--gold); }
+
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+.btn { 
+  padding: 10px 20px; border-radius: 8px;
+  font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+  cursor: pointer; border: 1px solid transparent; transition: all 0.15s;
+}
+
+.btn-ink { background: var(--ink); color: var(--bg); }
+.btn-ink:hover { background: var(--accent); }
+.btn-outline { background: transparent; color: var(--ink2); border-color: var(--border); }
+.btn-outline:hover { border-color: var(--ink2); }
+
+/* ── TOAST ── */
+.toast-container {
+  position: fixed; bottom: 28px; right: 28px;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 999;
+}
+
+.toast {
+  background: var(--ink); color: var(--bg);
+  padding: 12px 18px; border-radius: 10px;
+  font-size: 13px; font-weight: 500;
+  display: flex; align-items: center; gap: 8px;
+  box-shadow: var(--shadow-lg);
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+
+.tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 4px;
+  font-size: 11px; font-weight: 600;
+}
+.tag.green { background: #e6f4ec; color: var(--accent); }
+.tag.amber { background: var(--gold-light); color: var(--gold); }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    AcademiGen <span style="font-weight:400;opacity:0.4;margin-left:4px">v2</span>
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="switchView('generator', this)">✦ Generate</button>
+    <button class="nav-tab" onclick="switchView('history', this)">📁 History</button>
+    <button class="nav-tab" onclick="switchView('admin', this)">📊 Dashboard</button>
+  </nav>
+  <div class="topbar-right">
+    <div class="status-pill">
+      <div class="status-dot"></div>
+      AI Ready
+    </div>
+  </div>
+</header>
+
+<!-- ═══ GENERATOR VIEW ═══ -->
+<div class="view active" id="view-generator">
+  <div class="gen-layout">
+
+    <!-- FORM PANEL -->
+    <aside class="form-panel">
+
+      <div>
+        <span class="section-label">Document Type</span>
+        <div class="doc-type-grid">
+          <button class="dtype-btn active" data-type="SOP" onclick="selectType(this)"><span class="dicon">📋</span>SOP</button>
+          <button class="dtype-btn" data-type="Essay" onclick="selectType(this)"><span class="dicon">✍️</span>Essay</button>
+          <button class="dtype-btn" data-type="LOR" onclick="selectType(this)"><span class="dicon">📝</span>LOR</button>
+          <button class="dtype-btn" data-type="CV" onclick="selectType(this)"><span class="dicon">📄</span>CV</button>
+          <button class="dtype-btn" data-type="Motivation" onclick="selectType(this)"><span class="dicon">💡</span>Motivation</button>
+          <button class="dtype-btn" data-type="Research" onclick="selectType(this)"><span class="dicon">🔬</span>Research</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <span class="section-label">Student Profile</span>
+        <div class="field-group">
+          <div class="field-row">
+            <div class="field">
+              <label>Full Name *</label>
+              <input type="text" id="f_name" placeholder="e.g. Priya Sharma"/>
+            </div>
+            <div class="field">
+              <label>GPA / Grade</label>
+              <input type="text" id="f_gpa" placeholder="e.g. 8.7 / 10"/>
+            </div>
+          </div>
+          <div class="field">
+            <label>Target University *</label>
+            <input type="text" id="f_university" placeholder="e.g. University of Toronto"/>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>Program / Degree *</label>
+              <input type="text" id="f_program" placeholder="e.g. MS Computer Science"/>
+            </div>
+            <div class="field">
+              <label>Intake</label>
+              <input type="text" id="f_intake" placeholder="e.g. Fall 2025"/>
+            </div>
+          </div>
+          <div class="field">
+            <label>Undergraduate College & Major</label>
+            <input type="text" id="f_college" placeholder="e.g. BITS Pilani — CSE"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <span class="section-label">Academics & Experience</span>
+        <div class="field-group">
+          <div class="field">
+            <label>Key Achievements / Awards</label>
+            <textarea id="f_achievements" placeholder="Dean's list, hackathon wins, publications…"></textarea>
+          </div>
+          <div class="field">
+            <label>Work / Research Experience</label>
+            <textarea id="f_experience" placeholder="Internships, research roles, projects…"></textarea>
+          </div>
+          <div class="field">
+            <label>Skills & Technologies</label>
+            <input type="text" id="f_skills" placeholder="Python, ML, React, SQL…"/>
+          </div>
+          <div class="field">
+            <label>Extracurriculars / Volunteer</label>
+            <input type="text" id="f_extra" placeholder="Clubs, NGO work, sports…"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <span class="section-label">Document Settings</span>
+        <div class="field-group">
+          <div class="field-row">
+            <div class="field">
+              <label>Tone</label>
+              <select id="f_tone">
+                <option value="formal">Formal & Academic</option>
+                <option value="professional">Professional</option>
+                <option value="warm">Warm & Personal</option>
+                <option value="concise">Concise & Sharp</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Word Count</label>
+              <input type="number" id="f_words" value="800" min="200" max="3000"/>
+            </div>
+          </div>
+          <div class="field">
+            <label>Special Instructions (optional)</label>
+            <textarea id="f_special" placeholder="Focus on research interest in NLP, mention gap year, avoid first person in intro…" style="min-height:56px"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <button class="generate-btn" id="generateBtn" onclick="generateDocument()">
+        <span>✦</span> Generate Document
+      </button>
+
+    </aside>
+
+    <!-- OUTPUT PANEL -->
+    <section class="output-panel">
+
+      <div class="output-toolbar">
+        <span class="output-title" id="outputTitle">Document Preview</span>
+        <span class="output-meta" id="outputMeta"></span>
+        <div class="toolbar-actions" id="toolbarActions" style="display:none">
+          <button class="action-btn gold" onclick="openGoogleDocsModal()">🔗 Google Docs</button>
+          <button class="action-btn secondary" onclick="exportPDF()">⬇ PDF</button>
+          <button class="action-btn secondary" onclick="exportDOCX()">⬇ DOCX</button>
+          <button class="action-btn secondary" onclick="copyText()">📋 Copy</button>
+        </div>
+      </div>
+
+      <div class="output-body" id="outputBody">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">📜</div>
+          <h3>Your document appears here</h3>
+          <p>Fill in the student profile on the left and click Generate. The AI will craft a polished, university-ready document in seconds.</p>
+          <div class="sample-chips">
+            <div class="chip" onclick="fillSample('sop')">📋 Try: SOP for MS AI at Georgia Tech</div>
+            <div class="chip" onclick="fillSample('essay')">✍️ Try: Essay on global health</div>
+            <div class="chip" onclick="fillSample('motivation')">💡 Try: Motivation letter for MBA</div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </div>
+</div>
+
+<!-- ═══ HISTORY VIEW ═══ -->
+<div class="view" id="view-history">
+  <div class="history-view">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Document History</div>
+        <div class="page-subtitle">All generated documents saved locally in this session</div>
+      </div>
+      <div class="search-bar">
+        🔍 <input type="text" id="histSearch" placeholder="Search by student or university…" oninput="renderHistory()"/>
+      </div>
+    </div>
+    <div class="history-grid" id="historyGrid"></div>
+  </div>
+</div>
+
+<!-- ═══ ADMIN VIEW ═══ -->
+<div class="view" id="view-admin">
+  <div class="admin-view">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Admin Dashboard</div>
+        <div class="page-subtitle">Team document generation analytics</div>
+      </div>
+      <button class="action-btn secondary" onclick="exportAdminCSV()" style="display:flex;align-items:center;gap:6px;">⬇ Export CSV</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Generated</div>
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-change" id="stat-change">This session</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Most Generated</div>
+        <div class="stat-value" id="stat-top" style="font-size:26px;margin-top:6px">—</div>
+        <div class="stat-change" style="color:var(--muted)">Document type</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg Word Count</div>
+        <div class="stat-value" id="stat-avg">—</div>
+        <div class="stat-change" style="color:var(--muted)">Words / doc</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Universities</div>
+        <div class="stat-value" id="stat-unis">0</div>
+        <div class="stat-change" style="color:var(--muted)">Unique targets</div>
+      </div>
+    </div>
+
+    <div class="admin-grid">
+      <div class="admin-card">
+        <div class="admin-card-title">📊 Document Type Breakdown</div>
+        <div id="breakdownChart"></div>
+      </div>
+      <div class="admin-card">
+        <div class="admin-card-title">🕐 Recent Activity</div>
+        <table class="activity-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Type</th>
+              <th>University</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody id="activityTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Google Docs Modal -->
+<div class="modal-overlay" id="docsModal">
+  <div class="modal">
+    <div class="modal-icon">📄</div>
+    <h3>Send to Google Docs</h3>
+    <p>In full deployment, this connects to the Google Docs API to auto-create and share a doc with your team. For now, copy the content and paste it into a new Google Doc.</p>
+    <div class="modal-link-row">
+      <input class="modal-link-input" id="docsLink" readonly value="https://docs.google.com/document/create"/>
+      <button class="btn btn-ink" onclick="openGDocs()">Open ↗</button>
+    </div>
+    <div class="modal-note">
+      <strong>🔧 To enable real Google Docs integration:</strong><br/>
+      1. Enable the Google Docs API in your Google Cloud Console<br/>
+      2. Create OAuth 2.0 credentials<br/>
+      3. Use <code>gapi.client.docs.documents.create()</code> to push content<br/>
+      Contact your IT admin or developer to set this up.
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Close</button>
+      <button class="btn btn-ink" onclick="copyForDocs()">📋 Copy Content</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ── STATE ──
+let selectedType = 'SOP';
+let currentDoc = null;
+let history = JSON.parse(localStorage.getItem('academiHistory') || '[]');
+
+// ── NAV ──
+function switchView(view, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  el.classList.add('active');
+  if (view === 'history') renderHistory();
+  if (view === 'admin') renderAdmin();
+}
+
+function selectType(el) {
+  document.querySelectorAll('.dtype-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  selectedType = el.dataset.type;
+}
+
+// ── SAMPLES ──
+function fillSample(type) {
+  if (type === 'sop') {
+    setValue('f_name', 'Arjun Mehta');
+    setValue('f_gpa', '9.1/10');
+    setValue('f_university', 'Georgia Institute of Technology');
+    setValue('f_program', 'MS Artificial Intelligence');
+    setValue('f_intake', 'Fall 2025');
+    setValue('f_college', 'IIT Bombay — Computer Science & Engineering');
+    setValue('f_achievements', 'Institute Silver Medal, Best Thesis Award 2024, published paper at NeurIPS workshop');
+    setValue('f_experience', '6-month ML Research Intern at Microsoft Research India (NLP), 1-year SDE at Flipkart');
+    setValue('f_skills', 'Python, PyTorch, HuggingFace, LLMs, Transformers, SQL, Docker');
+    setValue('f_extra', 'Technical Secretary of AI Club, volunteer at Code for Good NGO');
+    setValue('f_words', '900');
+    document.querySelector('[data-type="SOP"]').click();
+  } else if (type === 'essay') {
+    setValue('f_name', 'Sneha Reddy');
+    setValue('f_university', 'London School of Economics');
+    setValue('f_program', 'MSc Global Health Policy');
+    setValue('f_intake', 'September 2025');
+    setValue('f_college', 'AIIMS Delhi — MBBS');
+    setValue('f_achievements', 'Top 5% of class, State-level debate champion');
+    setValue('f_experience', '2 years clinical experience, research with WHO India on TB policy');
+    setValue('f_special', 'Essay topic: Impact of privatisation on healthcare access in low-income countries');
+    setValue('f_words', '700');
+    document.querySelector('[data-type="Essay"]').click();
+  } else if (type === 'motivation') {
+    setValue('f_name', 'Rahul Verma');
+    setValue('f_university', 'London Business School');
+    setValue('f_program', 'MBA — Sloan Master's in Leadership');
+    setValue('f_intake', 'August 2025');
+    setValue('f_college', 'SRCC Delhi — B.Com Honours');
+    setValue('f_achievements', 'Promoted to VP at 28, led ₹200Cr portfolio at HDFC Bank');
+    setValue('f_experience', '5 years investment banking at HDFC, 1 year at J.P. Morgan Dubai');
+    setValue('f_skills', 'Financial modelling, M&A, team leadership, strategy consulting');
+    setValue('f_words', '650');
+    document.querySelector('[data-type="Motivation"]').click();
+  }
+  toast('✅ Sample data loaded — click Generate!');
+}
+
+function setValue(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.value = val;
+}
+
+// ── GENERATE ──
+async function generateDocument() {
+  const name = document.getElementById('f_name').value.trim();
+  const university = document.getElementById('f_university').value.trim();
+  const program = document.getElementById('f_program').value.trim();
+
+  if (!name || !university || !program) {
+    toast('⚠️ Please fill in Name, University and Program', 'warn');
+    return;
+  }
+
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="gen-spinner" style="width:18px;height:18px;border-width:2px;margin:0"></div> Generating…';
+
+  document.getElementById('toolbarActions').style.display = 'none';
+  document.getElementById('outputBody').innerHTML = `
+    <div class="generating-state">
+      <div class="gen-spinner"></div>
+      <div class="gen-status">Crafting your ${selectedType}…</div>
+    </div>`;
+
+  const toneMap = {
+    formal: 'formal and academic', professional: 'professional and confident',
+    warm: 'warm, personal and human', concise: 'concise and impactful'
+  };
+  const tone = document.getElementById('f_tone').value;
+  const words = document.getElementById('f_words').value || 800;
+  const special = document.getElementById('f_special').value;
+
+  const systemPrompt = `You are an expert academic document writer for international university applications. Write a complete, polished ${selectedType} document. Tone: ${toneMap[tone]}. Target: ~${words} words. Output ONLY the document text — no meta commentary, no headings like "SOP:", no explanations before or after.`;
+
+  const profile = `
+Student: ${name}
+University: ${university}
+Program: ${program}
+Intake: ${document.getElementById('f_intake').value}
+Undergraduate: ${document.getElementById('f_college').value}
+GPA: ${document.getElementById('f_gpa').value}
+Achievements: ${document.getElementById('f_achievements').value}
+Experience: ${document.getElementById('f_experience').value}
+Skills: ${document.getElementById('f_skills').value}
+Extracurriculars: ${document.getElementById('f_extra').value}
+${special ? 'Special instructions: ' + special : ''}
+  `.trim();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1800,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: `Write a ${selectedType} for this student:\n\n${profile}` }]
+      })
+    });
+
+    const data = await res.json();
+    const text = data.content?.[0]?.text;
+    if (!text) throw new Error('No content returned');
+
+    const wordCount = text.trim().split(/\s+/).length;
+    currentDoc = {
+      id: Date.now(),
+      type: selectedType, name, university, program,
+      content: text, words: wordCount,
+      date: new Date().toISOString()
+    };
+
+    // Save to history
+    history.unshift(currentDoc);
+    localStorage.setItem('academiHistory', JSON.stringify(history.slice(0, 100)));
+
+    // Render doc
+    renderDocDisplay(currentDoc);
+    document.getElementById('toolbarActions').style.display = 'flex';
+    document.getElementById('outputTitle').textContent = `${selectedType} — ${name}`;
+    document.getElementById('outputMeta').textContent = `${wordCount} words · ${university}`;
+    toast(`✅ ${selectedType} generated — ${wordCount} words`);
+
+  } catch (err) {
+    document.getElementById('outputBody').innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><h3>Generation failed</h3><p>${err.message}</p></div>`;
+    toast('❌ Error: ' + err.message, 'warn');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<span>✦</span> Generate Document';
+}
+
+function renderDocDisplay(doc) {
+  const icons = { SOP:'📋', Essay:'✍️', LOR:'📝', CV:'📄', Motivation:'💡', Research:'🔬' };
+  document.getElementById('outputBody').innerHTML = `
+    <div class="doc-display">
+      <div class="doc-header">
+        <div class="doc-header-type">${icons[doc.type]||'📄'} ${doc.type}</div>
+        <div class="doc-header-title">${doc.name}</div>
+        <div class="doc-header-meta">
+          <span>🎓 ${doc.university}</span>
+          <span>📚 ${doc.program}</span>
+          <span>📝 ${doc.words} words</span>
+        </div>
+      </div>
+      <div class="doc-content" id="docContent">${escHtml(doc.content)}</div>
+    </div>`;
+}
+
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── EXPORTS ──
+function exportPDF() {
+  if (!currentDoc) return;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  const margin = 60;
+  const pageWidth = doc.internal.pageSize.getWidth() - margin * 2;
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(18);
+  doc.text(currentDoc.type + ' — ' + currentDoc.name, margin, 70);
+
+  doc.setFont('times', 'normal');
+  doc.setFontSize(11);
+  doc.setTextColor(120, 115, 108);
+  doc.text(currentDoc.university + ' · ' + currentDoc.program, margin, 92);
+
+  doc.setDrawColor(220, 215, 206);
+  doc.line(margin, 102, doc.internal.pageSize.getWidth() - margin, 102);
+
+  doc.setTextColor(30, 27, 24);
+  doc.setFontSize(12);
+  const lines = doc.splitTextToSize(currentDoc.content, pageWidth);
+  doc.text(lines, margin, 124);
+
+  doc.save(`${currentDoc.type}_${currentDoc.name.replace(/\s+/g,'_')}.pdf`);
+  toast('⬇ PDF downloaded');
+}
+
+function exportDOCX() {
+  if (!currentDoc) return;
+  const rtf = `{\\rtf1\\ansi\\deff0
+{\\fonttbl{\\f0 Times New Roman;}}
+\\f0\\fs24
+{\\b\\fs32 ${currentDoc.type} — ${currentDoc.name}}\\par
+{\\i ${currentDoc.university} | ${currentDoc.program}}\\par
+\\par
+${currentDoc.content.replace(/\n/g, '\\par\n')}
+}`;
+  const blob = new Blob([rtf], { type: 'application/rtf' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${currentDoc.type}_${currentDoc.name.replace(/\s+/g,'_')}.rtf`;
+  a.click();
+  toast('⬇ Word document downloaded (.rtf — opens in Word/Google Docs)');
+}
+
+function copyText() {
+  if (!currentDoc) return;
+  navigator.clipboard.writeText(currentDoc.content);
+  toast('📋 Content copied to clipboard');
+}
+
+// ── GOOGLE DOCS MODAL ──
+function openGoogleDocsModal() { document.getElementById('docsModal').classList.add('show'); }
+function closeModal() { document.getElementById('docsModal').classList.remove('show'); }
+function openGDocs() { window.open('https://docs.google.com/document/create', '_blank'); }
+function copyForDocs() {
+  if (currentDoc) navigator.clipboard.writeText(currentDoc.content);
+  toast('📋 Content copied — paste into Google Docs');
+  closeModal();
+}
+
+// ── HISTORY ──
+function renderHistory() {
+  const query = (document.getElementById('histSearch')?.value || '').toLowerCase();
+  const filtered = history.filter(d =>
+    d.name.toLowerCase().includes(query) ||
+    d.university.toLowerCase().includes(query) ||
+    d.type.toLowerCase().includes(query)
+  );
+
+  const grid = document.getElementById('historyGrid');
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-history"><div class="big-icon">📂</div><p>No documents yet. Generate your first document!</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(doc => {
+    const date = new Date(doc.date).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+    const time = new Date(doc.date).toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+    const preview = doc.content.slice(0, 120).replace(/\n/g, ' ') + '…';
+    return `
+      <div class="hist-card" onclick="loadDocFromHistory(${doc.id})">
+        <div class="hist-card-top">
+          <div class="hist-type-badge">${doc.type}</div>
+          <div class="hist-student">${doc.name}</div>
+          <div class="hist-university">🎓 ${doc.university}</div>
+        </div>
+        <div class="hist-card-bottom">
+          <div style="flex:1">
+            <div class="hist-date">${date} · ${time}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;font-family:'JetBrains Mono',monospace">${doc.words} words</div>
+          </div>
+          <div class="hist-actions">
+            <button class="icon-btn" title="Export PDF" onclick="event.stopPropagation();histExportPDF(${doc.id})">⬇</button>
+            <button class="icon-btn del" title="Delete" onclick="event.stopPropagation();deleteDoc(${doc.id})">🗑</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function loadDocFromHistory(id) {
+  const doc = history.find(d => d.id === id);
+  if (!doc) return;
+  currentDoc = doc;
+  switchView('generator', document.querySelector('[onclick*="generator"]'));
+  renderDocDisplay(doc);
+  document.getElementById('toolbarActions').style.display = 'flex';
+  document.getElementById('outputTitle').textContent = `${doc.type} — ${doc.name}`;
+  document.getElementById('outputMeta').textContent = `${doc.words} words · ${doc.university}`;
+  toast('📋 Document loaded from history');
+}
+
+function deleteDoc(id) {
+  history = history.filter(d => d.id !== id);
+  localStorage.setItem('academiHistory', JSON.stringify(history));
+  renderHistory();
+  toast('🗑 Document deleted');
+}
+
+function histExportPDF(id) {
+  const doc = history.find(d => d.id === id);
+  if (!doc) return;
+  currentDoc = doc;
+  exportPDF();
+}
+
+// ── ADMIN ──
+function renderAdmin() {
+  const total = history.length;
+  document.getElementById('stat-total').textContent = total;
+
+  if (total === 0) {
+    document.getElementById('stat-top').textContent = '—';
+    document.getElementById('stat-avg').textContent = '—';
+    document.getElementById('stat-unis').textContent = '0';
+    document.getElementById('breakdownChart').innerHTML = '<p style="color:var(--muted);font-size:13px">No data yet</p>';
+    document.getElementById('activityTable').innerHTML = '<tr><td colspan="4" style="color:var(--muted);padding:20px 0">No activity yet</td></tr>';
+    return;
+  }
+
+  // Stats
+  const typeCounts = {};
+  let totalWords = 0;
+  const unis = new Set();
+  history.forEach(d => {
+    typeCounts[d.type] = (typeCounts[d.type] || 0) + 1;
+    totalWords += d.words || 0;
+    unis.add(d.university);
+  });
+
+  const topType = Object.entries(typeCounts).sort((a,b) => b[1]-a[1])[0];
+  document.getElementById('stat-top').textContent = topType ? topType[0] : '—';
+  document.getElementById('stat-avg').textContent = Math.round(totalWords / total);
+  document.getElementById('stat-unis').textContent = unis.size;
+
+  // Breakdown chart
+  const maxCount = Math.max(...Object.values(typeCounts));
+  document.getElementById('breakdownChart').innerHTML = Object.entries(typeCounts)
+    .sort((a,b) => b[1]-a[1])
+    .map(([type, count]) => `
+      <div class="breakdown-row">
+        <div class="breakdown-label">${type}</div>
+        <div class="breakdown-bar-bg">
+          <div class="breakdown-bar" style="width:${(count/maxCount*100).toFixed(0)}%"></div>
+        </div>
+        <div class="breakdown-count">${count}</div>
+      </div>`).join('');
+
+  // Activity table
+  document.getElementById('activityTable').innerHTML = history.slice(0,8).map(d => {
+    const time = new Date(d.date).toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' });
+    return `<tr>
+      <td><strong>${d.name}</strong></td>
+      <td><span class="tag green">${d.type}</span></td>
+      <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.university}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:11px">${time}</td>
+    </tr>`;
+  }).join('');
+}
+
+function exportAdminCSV() {
+  if (history.length === 0) { toast('No data to export', 'warn'); return; }
+  const rows = [['Date','Student','Type','University','Program','Words']];
+  history.forEach(d => {
+    const date = new Date(d.date).toLocaleDateString('en-IN');
+    rows.push([date, d.name, d.type, d.university, d.program, d.words]);
+  });
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `academiGen_report_${Date.now()}.csv`;
+  a.click();
+  toast('⬇ CSV report downloaded');
+}
+
+// ── TOAST ──
+function toast(msg, type) {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+</script>
+</body>
+</html>
